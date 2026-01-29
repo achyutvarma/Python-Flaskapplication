@@ -66,7 +66,8 @@ admin / admin123
 
 # Dahboard
 
-<img width="943" height="483" alt="image" src="https://github.com/user-attachments/assets/e69e94bf-025b-4d9a-a855-de16e8e73f5d" />
+<img width="947" height="449" alt="image" src="https://github.com/user-attachments/assets/3fed4cf9-a3c0-4500-8808-8be830e0e604" />
+
 
 # Core Models
 - User: holds username, password, full name.
@@ -82,16 +83,19 @@ admin / admin123
 - Change status or assignee.
 - Use the Add Comment section to log notes.
   # Create user
-  <img width="950" height="474" alt="image" src="https://github.com/user-attachments/assets/fdb30ea7-55ee-4618-bc28-52a802793a7a" />
+  <img width="1901" height="890" alt="image" src="https://github.com/user-attachments/assets/e006bc17-9eab-44f0-b801-9529ca0584e2" />
+
 
   # After creating the users
-  <img width="949" height="475" alt="image" src="https://github.com/user-attachments/assets/b869ada3-468c-451a-b411-c3c2db4e8425" />
+    <img width="1895" height="942" alt="image" src="https://github.com/user-attachments/assets/17df10b3-ad3d-4c67-b36b-e85ae17625b8" />
 
   # Tickets(/tickets)
-   <img width="941" height="440" alt="image" src="https://github.com/user-attachments/assets/91bd0cd5-399b-4bca-a3c1-5791ec8dba2f" />
+   <img width="946" height="470" alt="image" src="https://github.com/user-attachments/assets/fe5ffb43-e9a6-4d5c-afad-196b0772f9d5" />
+
 
   # Create tickets
-  <img width="915" height="473" alt="image" src="https://github.com/user-attachments/assets/082294ff-65c4-46ae-87c1-1767e4c07324" />
+  <img width="1897" height="943" alt="image" src="https://github.com/user-attachments/assets/031e3980-1557-4fa2-a766-3231c0770e7c" />
+
 
   # View ticket
   <img width="938" height="482" alt="image" src="https://github.com/user-attachments/assets/1dcbe671-f2ca-485e-a346-b91077127bdd" />
@@ -103,13 +107,16 @@ admin / admin123
 - Review all tasks on the main /tasks page.
 
   # Tasks
-  <img width="956" height="468" alt="image" src="https://github.com/user-attachments/assets/75b30437-acf2-4882-a056-c9d9b050889b" />
+  <img width="1906" height="950" alt="image" src="https://github.com/user-attachments/assets/9052397a-7ef7-4847-a6bd-558ff3fdebbe" />
+
 
   # Create tasks
-  <img width="958" height="470" alt="image" src="https://github.com/user-attachments/assets/243a4566-ce1d-4eed-aeea-9881591e0c58" />
+ <img width="1893" height="939" alt="image" src="https://github.com/user-attachments/assets/6aacb916-e7b5-4750-ac59-26647e8bc8e6" />
+
 
   # View/Edit
-  <img width="951" height="467" alt="image" src="https://github.com/user-attachments/assets/72a276da-3c00-4f1c-8f85-bc5bc1468a0f" />
+  <img width="1867" height="938" alt="image" src="https://github.com/user-attachments/assets/2243f437-1b72-4164-8ab5-700388ae41e6" />
+
 
 
 # Development Notes
