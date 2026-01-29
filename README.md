@@ -98,7 +98,7 @@ admin / admin123
 
 
   # View ticket
-  <img width="938" height="482" alt="image" src="https://github.com/user-attachments/assets/1dcbe671-f2ca-485e-a346-b91077127bdd" />
+ <img width="1909" height="959" alt="image" src="https://github.com/user-attachments/assets/70f93676-9aa6-4f84-98f8-6b771630c4c7" />
 
 
 - Go to /tasks/add to create a new task:
