@@ -1,67 +1,268 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Edit Ticket</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+{% extends "base.html" %}
 
-</head>
-<body class="bg-dark text-white">
-<div class="container mt-5">
-    <form method="POST">
-        <div class="mb-3">
-            <label for="ticket_no" class="form-label">Ticket No</label>
-            <input type="text" class="form-control bg-white text-dark" id="ticket_no" value="{{ ticket.ticket_no }}" readonly>
-        </div>
+{% block title %}Ticket Details{% endblock %}
 
-        <div class="mb-3">
-            <label for="status" class="form-label">Status</label>
-            <select name="status" class="form-select">
-                {% for option in ['New', 'On Hold', 'In Progress', 'Closed'] %}
-                    <option value="{{ option }}" {% if ticket.status == option %}selected{% endif %}>{{ option }}</option>
-                {% endfor %}
-            </select>
-        </div>
+{% block content %}
 
-        <div class="mb-3">
-          <label class="form-label">Description:</label>
-          <textarea name="description" class="form-control" rows="4">{{ ticket.description }}</textarea>
-        </div>
+<div class="content">
 
-        <div class="mb-3">
-            <label for="assigned_to" class="form-label">Assigned To</label>
-            <select name="assigned_to" class="form-select">
-                <option value="">-- Select User --</option>
-                {% for user in users %}
-                    <option value="{{ user.id }}" {% if ticket.assigned_to == user.id %}selected{% endif %}>{{ user.username }}</option>
-                {% endfor %}
-            </select>
-        </div>
+  <!-- Main Content -->
+  <main class="main">
 
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-success">Save</button>
-            <a href="{{ url_for('list_tickets') }}" class="btn btn-secondary">Cancel</a>
-            
-        </form>
-        <hr class="my-4">
-
-    <h4>Comments</h4>
-    {% for comment in ticket.comments %}
-      <div class="bg-secondary p-3 mb-3 rounded">
-        <strong>{{ comment.author }}</strong> on {{ comment.timestamp.strftime('%d-%m-%Y %H:%M:%S') }}:
-        <div class="mt-2">{{ comment.content }}</div>
+    <!-- Page Title -->
+    <div class="page-title d-flex justify-content-between align-items-center">
+      <h1>Ticket — #{{ ticket.ticket_no }} {{ ticket.title }}</h1>
+      <div class="stack">
+        <span class="badge {% if ticket.status=='Closed' %}ok{% elif ticket.status in ['In Progress','On Hold'] %}warn{% else %}info{% endif %}">
+          {{ ticket.status }}
+        </span>
+        <span class="badge {% if ticket.severity=='High' %}danger{% elif ticket.severity=='Medium' %}warn{% else %}ok{% endif %}">
+          {{ ticket.severity }}
+        </span>
       </div>
-    {% else %}
-      <p>No comments yet.</p>
-    {% endfor %}
+    </div>
 
-    <form method="POST" action="{{ url_for('edit_ticket', ticket_id=ticket.id) }}">
-      <div class="mb-3">
-        <label class="form-label">Add Comment:</label>
-        <textarea name="new_comment" class="form-control" rows="3" placeholder="Write your comment..."></textarea>
-      </div>
-      <button type="submit" class="btn btn-success">Submit Comment</button>
-    </form>
-  </div>
-</body>
-</html>
+    <div class="row-2">
+
+      <!-- Ticket Info & Edit Form -->
+      <section class="card">
+        <div class="card-header">Ticket Details</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('ticket_detail', ticket_id=ticket.id) }}" enctype="multipart/form-data" id="ticketForm">
+            <div class="form-grid">
+
+              <!-- Title -->
+              <div class="form-group">
+                <label>Title</label>
+                <input type="text" name="title" value="{{ ticket.title }}" required>
+              </div>
+
+              <!-- Status -->
+              <div class="form-group">
+                <label>Status</label>
+                <select name="status">
+                  <option value="New" {% if ticket.status=='New' %}selected{% endif %}>New</option>
+                  <option value="In Progress" {% if ticket.status=='In Progress' %}selected{% endif %}>In Progress</option>
+                  <option value="On Hold" {% if ticket.status=='On Hold' %}selected{% endif %}>On Hold</option>
+                  <option value="Closed" {% if ticket.status=='Closed' %}selected{% endif %}>Closed</option>
+                </select>
+              </div>
+
+              <!-- Description -->
+              <div class="form-group" style="grid-column:1/-1">
+                <label>Description</label>
+                <textarea name="description" rows="4" required>{{ ticket.description }}</textarea>
+              </div>
+
+              <!-- Severity -->
+              <div class="form-group">
+                <label>Severity</label>
+                <select name="severity">
+                  <option value="Low" {% if ticket.severity=='Low' %}selected{% endif %}>Low</option>
+                  <option value="Medium" {% if ticket.severity=='Medium' %}selected{% endif %}>Medium</option>
+                  <option value="High" {% if ticket.severity=='High' %}selected{% endif %}>High</option>
+                </select>
+              </div>
+
+              <!-- Assigned Users -->
+              <div class="form-group">
+                <label>Assigned To</label>
+                <select name="assigned_users" multiple>
+                  {% for user in users %}
+                    <option value="{{ user.id }}" {% if user in ticket.assigned_users %}selected{% endif %}>
+                      {{ user.username }}
+                    </option>
+                  {% endfor %}
+                </select>
+                <div class="meta">Hold Ctrl/Cmd to select multiple users.</div>
+              </div>
+
+              <!-- Attachments -->
+              <div class="form-group">
+                <label>Attachments</label>
+                <ul class="list-group" id="uploaded_files_list">
+                  {% if ticket.attachment %}
+                    {% for file in ticket.attachment %}
+                      <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('static', filename='uploads/' ~ file) }}" target="_blank">{{ file }}</a>
+                        <a href="{{ url_for('download_file', filename=file) }}" class="btn btn-sm btn-outline-primary">Download</a>
+                      </li>
+                    {% endfor %}
+                  {% else %}
+                    <p class="text-muted">No attachments uploaded.</p>
+                  {% endif %}
+                </ul>
+
+                <div class="mt-2 d-flex gap-2">
+                  <input type="file" id="file_input" name="attachments" multiple class="form-control">
+                  <button type="button" class="btn btn-primary" id="upload_file_btn">Upload</button>
+                </div>
+              </div>
+
+              <!-- Reference Links -->
+              <div class="form-group">
+                <label>Reference Links</label>
+                <div class="d-flex flex-wrap gap-2 mb-2" id="submitted_links_list">
+                  {% if ticket.link %}
+                    {% for link in ticket.link %}
+                      <a href="{{ link }}" target="_blank" class="badge bg-info text-dark p-2">
+                        {{ link|truncate(30) }}
+                      </a>
+                    {% endfor %}
+                  {% else %}
+                    <p class="text-muted">No reference links added.</p>
+                  {% endif %}
+                </div>
+
+                <div class="mt-2 d-flex gap-2">
+                  <input type="url" id="link_input" placeholder="Paste a new link (https://...)" class="form-control">
+                  <button type="button" class="btn btn-primary" id="submit_link_btn">Submit</button>
+                </div>
+              </div>
+
+              <!-- Requested Date -->
+              <div class="form-group">
+                <label>Requested Date</label>
+                {% set ts = ticket.created_at %}
+                <input type="text" value="{{ ts.strftime('%Y-%m-%d %H:%M') if ts else '' }}" disabled>
+              </div>
+
+
+            </div>
+
+            <div class="stack mt-16">
+              <button class="btn primary" type="submit">💾 Save Changes</button>
+              <a class="btn ghost" href="{{ url_for('list_tickets') }}">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Comments & History -->
+      <section class="card">
+        <div class="card-header">Comments & History</div>
+        <div class="card-body">
+          <div class="list">
+            {% set last_date = None %}
+            {% for a in activities %}
+              {% set current_date = a.timestamp.strftime('%Y-%m-%d') %}
+
+              {% if current_date != last_date %}
+                <div class="timeline-date">
+                  <strong>{{ current_date }}</strong>
+                </div>
+                {% set last_date = current_date %}
+              {% endif %}
+
+              <div class="comment timeline-item">
+                <div class="timeline-user">
+                  {% if a.__class__.__name__ == 'TicketComment' %}
+                    💬 <strong>{{ a.user.username }}</strong>
+                  {% elif a.__class__.__name__ == 'TicketChangeLog' %}
+                    ⚡ <strong>{{ a.user.username if a.user else 'System' }}</strong>
+                  {% endif %}
+                </div>
+
+                <div class="timeline-content">
+                  {% if a.__class__.__name__ == 'TicketComment' %}
+                    <div>{{ a.comment }}</div>
+                  {% elif a.__class__.__name__ == 'TicketChangeLog' %}
+                    <div>
+                      changed <em>{{ a.field }}</em>
+                      from "<span class="text-danger">{{ a.old_value }}</span>"
+                      to "<span class="text-success">{{ a.new_value }}</span>"
+                    </div>
+                  {% endif %}
+                </div>
+
+                <div class="meta">
+                  {{ a.timestamp.strftime('%H:%M') }}
+                </div>
+              </div>
+            {% else %}
+              <div class="meta">No history yet.</div>
+            {% endfor %}
+          </div>
+
+          <!-- Add new comment -->
+          <form class="mt-16" method="POST" action="{{ url_for('ticket_detail', ticket_id=ticket.id) }}">
+            <textarea name="comment" placeholder="Write a comment…" required></textarea>
+            <div class="mt-16">
+              <button class="btn primary" type="submit">➕ Add Comment</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div> <!-- end content -->
+
+<!-- JavaScript for Upload & Link Submission -->
+<script>
+const uploadBtn = document.getElementById('upload_file_btn');
+const fileInput = document.getElementById('file_input');
+const uploadedFilesList = document.getElementById('uploaded_files_list');
+const uploadedFilesHidden = document.getElementById('uploaded_files_hidden');
+
+let uploadedFiles = {{ ticket.attachment|tojson|safe }} || [];
+
+uploadBtn.addEventListener('click', () => {
+    const files = fileInput.files;
+    if (!files.length) return alert('Please select files first');
+
+    for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+
+        // Create list item with download-like button
+        const li = document.createElement('li');
+        li.className = 'list-group-item d-flex justify-content-between align-items-center';
+
+        const span = document.createElement('span');
+        span.textContent = file.name;
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.type = 'button';
+        downloadBtn.className = 'btn btn-sm btn-outline-primary';
+        downloadBtn.textContent = 'Download';
+        downloadBtn.onclick = () => alert('File will be downloadable after saving changes.');
+
+        li.appendChild(span);
+        li.appendChild(downloadBtn);
+        uploadedFilesList.appendChild(li);
+
+        uploadedFiles.push(file.name);
+    }
+
+    uploadedFilesHidden.value = JSON.stringify(uploadedFiles);
+    fileInput.value = ''; // reset file input
+});
+
+const submitLinkBtn = document.getElementById('submit_link_btn');
+const linkInput = document.getElementById('link_input');
+const submittedLinksList = document.getElementById('submitted_links_list');
+const submittedLinksHidden = document.getElementById('submitted_links_hidden');
+
+let submittedLinks = {{ ticket.link|tojson|safe }} || [];
+
+submitLinkBtn.addEventListener('click', () => {
+    const link = linkInput.value.trim();
+    if (!link) return alert('Please enter a link');
+
+    const li = document.createElement('a');
+    li.href = link;
+    li.target = "_blank";
+    li.className = "badge bg-info text-dark p-2";
+    li.textContent = link.length > 30 ? link.substring(0, 27) + '...' : link;
+    submittedLinksList.appendChild(li);
+
+    submittedLinks.push(link);
+    submittedLinksHidden.value = JSON.stringify(submittedLinks);
+
+    linkInput.value = ''; // clear input
+});
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% endblock %}

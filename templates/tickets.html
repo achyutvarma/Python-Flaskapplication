@@ -3,84 +3,194 @@
 <head>
   <meta charset="UTF-8">
   <title>Tickets</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Bootstrap CSS (for dropdowns) -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="bg-dark text-white">
-  <div class="container mt-5">
-    <h2>Ticket Management</h2>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('home') }}">
+        <div class="logo">TT</div>
+        <span>Task & Ticket</span>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('home') }}">🏠 <span>Dashboard</span></a>
+        <a class="active" href="{{ url_for('list_tickets') }}">🎟️ <span>Tickets</span></a>
+        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+          <a href="{{ url_for('list_users') }}">👥 <span>Users</span></a>
+        {% endif %}
+        <a href="{{ url_for('list_tasks') }}">📝 <span>Tasks</span></a>
+      </nav>
+    </aside>
 
-    <!-- Create Ticket button -->
-    <div class="d-flex justify-content-end mb-3">
-      <a href="{{ url_for('create_ticket') }}" class="btn btn-success">Create Ticket</a>
-    </div>
-
-    <!-- Filter section: Always show status filter; user filter only for admin -->
-    <form method="GET" action="{{ url_for('list_tickets') }}" class="mb-4 row g-3 align-items-end">
-
-      {% if current_user.role == 'admin' %}
-      <!-- User Filter for Admin -->
-      <div class="col-auto">
-        <label for="userFilter" class="form-label text-white">Filter by User:</label>
-        <select name="user" id="userFilter" class="form-select">
-          <option value="">All Users</option>
-          {% for user in users %}
-            <option value="{{ user.id }}" {% if selected_user_id and user.id == selected_user_id|int %}selected{% endif %}>
-              {{ user.username }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      {% endif %}
-
-      <!-- Status Filter for Everyone -->
-      <div class="col-auto">
-        <label for="statusFilter" class="form-label text-white">Status:</label>
-        <select name="status" id="statusFilter" class="form-select">
-          <option value="open" {% if selected_status == 'open' %}selected{% endif %}>Open</option>
-          <option value="closed" {% if selected_status == 'closed' %}selected{% endif %}>Closed</option>
-          <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All</option>
-        </select>
+    <!-- Topbar -->
+    <header class="topbar d-flex justify-content-between align-items-center p-3 border-bottom">
+      <!-- Left: Search -->
+      <div class="d-flex align-items-center gap-2">
+        <form method="get" action="{{ url_for('list_tickets') }}" class="d-flex">
+          <input type="text"
+                 name="ticket_no"
+                 class="form-control me-2"
+                 placeholder="Search Ticket No"
+                 value="{{ search_ticket_no or '' }}">
+          <button type="submit" class="btn btn-primary">Search</button>
+        </form>
       </div>
 
-      <div class="col-auto">
-        <button type="submit" class="btn btn-primary mt-3">Apply Filters</button>
-      </div>
-    </form>
+      <!-- Right: Create + User -->
+      <div class="d-flex align-items-center gap-3">
+        <!-- Create Ticket Button -->
+        <a class="btn primary" href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
 
-    <table class="table table-dark table-striped">
-      <thead>
-        <tr>
-          <th>Ticket No</th>
-          <th>Title</th>
-          <th>Issue</th>
-          <th>Assigned To</th>
-          <th>Status</th>
-          <th>Created At</th>
-          <th>Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ticket in tickets %}
-        <tr>
-          <td>{{ ticket.ticket_no }}</td>
-          <td>{{ ticket.title }}</td>
-          <td>{{ ticket.description }}</td>
-          <td>
-            {% if ticket.assigned_user %}
-              {{ ticket.assigned_user.full_name or ticket.assigned_user.username }}
+        <div class="ms-auto d-flex align-items-center">
+          <div class="dropdown">
+            <a class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle"
+               href="#"
+               id="userDropdown"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <img src="{% if current_user.role == 'admin' %}{{ url_for('static', filename='images/logo.png') }}{% else %}{{ url_for('static', filename='images/user-avatar.png') }}{% endif %}"
+                   alt="avatar"
+                   width="32"
+                   height="32"
+                   class="rounded-circle me-2">
+              <strong>{{ current_user.username if current_user.is_authenticated else 'Guest' }}</strong>
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+              <li><a class="dropdown-item" href="{{ url_for('home') }}">Profile</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">Logout</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="main">
+      <div class="page-title">
+        <h1>Tickets</h1>
+      </div>
+
+      <!-- ✅ Improved Filter Form -->
+      <form method="GET" class="card mb-3">
+        <div class="card-body">
+          <div class="row g-3 align-items-end">
+            <!-- Status -->
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select name="status" class="form-select">
+                <option value="">All</option>
+                <option value="open" {% if request.args.get('status') == 'open' %}selected{% endif %}>Open</option>
+                <option value="closed" {% if request.args.get('status') == 'closed' %}selected{% endif %}>Closed</option>
+              </select>
+            </div>
+
+            <!-- Assigned To -->
+            <div class="col-md-4">
+              <label class="form-label">Assigned To</label>
+              <input type="text"
+                     name="assigned_to"
+                     placeholder="username"
+                     value="{{ request.args.get('assigned_to','') }}"
+                     class="form-control">
+            </div>
+
+            <!-- Filter Button -->
+            <div class="col-md-2">
+              <label class="form-label d-block">&nbsp;</label>
+              <button class="btn btn-primary w-100" type="submit">Filter</button>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- Tickets Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket #</th>
+              <th>Title</th>
+              <th>Status</th>
+              <th>Severity</th>
+              <th>Assignees</th>
+              <th>Requested</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tickets %}
+              <tr>
+                <td>{{ t.ticket_no | highlight(ticket_no) }}</td>
+                <td>{{ t.title }}</td>
+                <td>
+                  <span class="badge
+                    {% if t.status == 'New' %} info
+                    {% elif t.status == 'In Progress' %} warn
+                    {% elif t.status == 'On Hold' %} warn
+                    {% elif t.status == 'Closed' %} ok
+                    {% endif %}">
+                    {% if t.status == 'Closed' %}
+                      Closed
+                    {% else %}
+                      Open
+                    {% endif %}
+                  </span>
+                </td>
+                <td>{{ t.severity }}</td>
+                <td>
+                  {% if t.assigned_users %}
+                    {{ t.assigned_users | map(attribute='username') | join(', ') }}
+                  {% else %}
+                    <span class="meta">Unassigned</span>
+                  {% endif %}
+                </td>
+                <td>{{ t.created_at.strftime('%Y-%m-%d') if t.created_at else '' }}</td>
+                <td class="stack">
+                  <a class="btn primary" href="{{ url_for('ticket_detail', ticket_id=t.id) }}">View/Edit</a>
+                  <!-- Delete Button -->
+                  <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ t.id }}">
+                    🗑️
+                  </button>
+
+                  <!-- Delete Confirmation Modal -->
+                  <div class="modal fade" id="deleteModal{{ t.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title">Delete Ticket</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                          Are you sure you want to delete ticket <strong>#{{ t.ticket_no }}</strong>?
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                          <form method="POST" action="{{ url_for('delete_ticket', ticket_id=t.id) }}">
+                            <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
             {% else %}
-              Not Assigned
-            {% endif %}
-          </td>
-          <td>{{ ticket.status }}</td>
-          <td>{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-          <td>
-              <a href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}" class="btn btn-sm btn-primary">View</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+              <tr>
+                <td colspan="7" class="meta">No tickets found.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </main>
   </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

@@ -1,113 +1,158 @@
-<!-- Updated create_ticket.html -->
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Create Ticket</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f4f7f9;
-            color: #333;
-            margin: 0;
-            padding: 0;
-        }
-
-        .container {
-            width: 500px;
-            margin: 50px auto;
-            background: #fff;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        h2 {
-            text-align: center;
-            color: #2c3e50;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
-
-        input[type="text"],
-        textarea,
-        select,
-        input[type="file"] {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            border-radius: 5px;
-            border: 1px solid #ccc;
-            box-sizing: border-box;
-        }
-
-        select[multiple] {
-            height: 100px;
-        }
-
-        input[type="submit"] {
-            background-color: #3498db;
-            color: white;
-            padding: 12px;
-            margin-top: 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            width: 100%;
-            font-size: 16px;
-        }
-
-        input[type="submit"]:hover {
-            background-color: #2980b9;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Create Ticket</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body>
-    <div class="container">
-        <h2>Create New Ticket</h2>
-        <form method="POST" enctype="multipart/form-data">
-            <label>Ticket No:</label>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('home') }}">
+        <div class="logo">TT</div>
+        <span>Task & Ticket</span>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('home') }}">🏠 <span>Dashboard</span></a>
+        <a class="active" href="{{ url_for('list_tickets') }}">🎟️ <span>Tickets</span></a>
+        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+          <a href="{{ url_for('list_users') }}">👥 <span>Users</span></a>
+        {% endif %}
+        <a href="{{ url_for('list_tasks') }}">📝 <span>Tasks</span></a>
+      </nav>
+    </aside>
+
+    <!-- Topbar -->
+    <header class="topbar d-flex justify-content-between align-items-center p-3 border-bottom">
+      <div class="topbar-left"></div>
+      <div class="topbar-right">
+        <div class="ms-auto d-flex align-items-center">
+          <div class="dropdown">
+            <a class="d-flex align-items-center text-dark text-decoration-none dropdown-toggle"
+               href="#"
+               id="userDropdown"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+              <img src="{% if current_user.role == 'admin' %}{{ url_for('static', filename='images/logo.png') }}{% else %}{{ url_for('static', filename='images/user-avatar.png') }}{% endif %}"
+                   alt="avatar"
+                   width="32"
+                   height="32"
+                   class="rounded-circle me-2">
+              <strong>{{ current_user.username if current_user.is_authenticated else 'Guest' }}</strong>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="userDropdown">
+              <li><a class="dropdown-item" href="{{ url_for('home') }}">Profile</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}">Logout</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="main">
+      <div class="page-title">
+        <h1>Create Ticket</h1>
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" class="card">
+        <div class="card-body form-grid">
+
+          <!-- Ticket No -->
+          <div class="form-group">
+            <label>Ticket No</label>
             <input type="text" name="ticket_no" value="{{ ticket_no }}" readonly>
+          </div>
 
-            <label>Title:</label>
+          <div class="form-group">
+            <label>Title</label>
             <input type="text" name="title" required>
+          </div>
 
-            <label>Description:</label>
-            <textarea name="description" rows="5" required></textarea>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" rows="4"></textarea>
+          </div>
 
-            <label>Status:</label>
+          <div class="form-group">
+            <label>Status</label>
             <select name="status">
-                <option value="New">New</option>
-                <option value="On Hold">On Hold</option>
-                <option value="In Progress">In Progress</option>
-                <option value="Closed">Closed</option>
+              <option value="New">New</option>
+              <option value="On Hold">On Hold</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Closed">Closed</option>
             </select>
+          </div>
 
-            <label>Severity:</label>
+          <div class="form-group">
+            <label>Severity</label>
             <select name="severity">
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
             </select>
+          </div>
 
-            <label>Assign To:</label>
-            <select name="assigned_to">
-              <option value="">-- Select User --</option>
-              {% for user in users %}
-                <option value="{{ user.id }}">{{ user.full_name or user.username }}</option>
+          <div class="mb-3">
+            <label for="ticket_type" class="form-label">Ticket Type</label>
+            <select name="ticket_type" class="form-select" required>
+              <option value="" selected disabled>Select type</option>
+              <option value="Dev">Dev</option>
+              <option value="Bug">Bug</option>
+              <option value="Test">Test</option>
+              <option value="Prod">Prod</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Assign To</label>
+            <select name="assigned_to" multiple>
+              {% for u in users %}
+                <option value="{{ u.id }}">{{ u.username }}</option>
               {% endfor %}
             </select>
+          </div>
 
-            <label>Upload File:</label>
-            <input type="file" name="attachment">
+          <!-- Multiple Files -->
+          <div class="form-group">
+            <label>File Uploads</label>
+            <input type="file" name="attachments" multiple>
+            <div class="form-text">You can upload one or more files.</div>
+          </div>
 
-            <input type="submit" value="Create Ticket">
-        </form>
-    </div>
+          <!-- Multiple Links -->
+          <div id="links-container" class="mb-3">
+            <label class="form-label">Reference Links</label>
+            <input type="url" name="links" class="form-control mb-2" placeholder="https://example.com">
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary" onclick="addLinkField()">+ Add Another Link</button>
+
+          <div class="form-actions mt-3">
+            <button class="btn primary" type="submit">Submit</button>
+            <a href="{{ url_for('list_tickets') }}" class="btn ghost">Cancel</a>
+          </div>
+
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function addLinkField() {
+      const container = document.getElementById("links-container");
+      const input = document.createElement("input");
+      input.type = "url";
+      input.name = "links";
+      input.className = "form-control mb-2";
+      input.placeholder = "https://example.com";
+      container.appendChild(input);
+    }
+  </script>
 </body>
 </html>
-
-

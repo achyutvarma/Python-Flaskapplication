@@ -1,54 +1,168 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Add Task</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-dark text-white">
-  <div class="container mt-5">
-    <h2>Create Task</h2>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
-    
-    <form method="POST">
-      <div class="mb-3">
-        <label for="description" class="form-label">Description:</label>
-        <textarea name="description" class="form-control" required></textarea>
-      </div>
+{% extends "base.html" %}
 
-      <div class="mb-3">
-        <label for="ticket_id" class="form-label">Related Ticket:</label>
-        <select name="ticket_id" class="form-control" required>
-          {% for ticket in tickets %}
-            <option value="{{ ticket.id }}">{{ ticket.ticket_no }} - {{ ticket.title }}</option>
-          {% endfor %}
-        </select>
-      </div>
+{% block title %}Create Task{% endblock %}
 
-      <div class="mb-3">
-        <label for="time_spent" class="form-label">Time Spent (hours):</label>
-        <input type="number" step="any" min="0" name="time_spent" class="form-control" required>
-      </div>
+{% block content %}
+<div class="container my-5">
 
-      <div class="mb-3">
-        <label for="tool_used" class="form-label">Tool Used:</label>
-        <input type="text" name="tool_used" class="form-control">
-      </div>
-
-      <button type="submit" class="btn btn-primary">Create Task</button>
-    </form>
+  <!-- Page Header / Breadcrumb -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Create New Task</h2>
+      <small class="text-muted">Add a task and assign it to your team efficiently</small>
+    </div>
+    <a href="{{ url_for('list_tasks') }}" class="btn primary">
+      ← Back to Tasks
+    </a>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+  <div class="row">
+    <!-- Main Form Column -->
+    <div class="col-lg-8">
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <!-- Task Form Card -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-body">
+          <form method="POST">
+            <div class="row g-3">
+
+              <!-- Description -->
+              <div class="col-12">
+                <label for="description" class="form-label">Description</label>
+                <textarea name="description" class="form-control" rows="4" placeholder="Enter task details..." required></textarea>
+                <div class="form-text">Provide a concise description of the task.</div>
+              </div>
+
+              <!-- Related Ticket -->
+              <div class="col-md-6">
+                <label for="ticket_id" class="form-label">Related Ticket</label>
+                <select name="ticket_id" class="form-select" required>
+                  <option value="" selected disabled>Select a ticket</option>
+                  {% for ticket in tickets %}
+                    <option value="{{ ticket.id }}">{{ ticket.ticket_no }} - {{ ticket.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+             
+
+              <!-- Time Spent -->
+              <div class="col-md-4">
+                <label for="time_spent" class="form-label">Estimated Time (hrs)</label>
+                <input type="number" step="0.1" min="0" name="time_spent" class="form-control" placeholder="e.g. 2.5" required>
+              </div>
+
+              <!-- Tool Used -->
+              <div class="col-md-4">
+                <label for="tool_used" class="form-label">Tool Used</label>
+                <input type="text" name="tool_used" class="form-control" placeholder="e.g. VS Code, Jira">
+              </div>
+
+              <!-- Priority -->
+              <div class="col-md-4">
+                <label for="priority" class="form-label">Priority</label>
+                <select name="priority" class="form-select">
+                  <option value="Low">Low</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="High">High</option>
+                </select>
+              </div>
+
+              <!-- Due Date -->
+              <div class="col-md-6">
+                <label for="due_date" class="form-label">Due Date</label>
+                <input type="date" name="due_date" class="form-control">
+              </div>
+
+              <!-- Status -->
+              <div class="col-md-6">
+                <label for="status" class="form-label">Status</label>
+                <select name="status" class="form-select">
+                  <option value="New" selected>New</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="On Hold">On Hold</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+
+            </div>
+
+            <!-- Submit / Cancel -->
+            <div class="mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-success">
+                💾 Create Task
+              </button>
+              <a href="{{ url_for('list_tasks') }}" class="btn btn-outline-secondary">
+                ❌ Cancel
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Column (Related Tickets / Tasks) -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-4">
+        <div class="card-header">
+          🔹 Related Tickets
+        </div>
+        <div class="card-body">
+          {% if tickets %}
+            <ul class="list-group list-group-flush">
+              {% for ticket in tickets %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  {{ ticket.ticket_no }} - {{ ticket.title }}
+                  <span class="badge {% if ticket.status=='Closed' %}bg-success{% elif ticket.status=='In Progress' %}bg-warning{% else %}bg-info{% endif %}">
+                    {{ ticket.status }}
+                  </span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted">No tickets available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-4">
+        <div class="card-header">
+          🔹 Recent Tasks
+        </div>
+        <div class="card-body">
+          {% if recent_tasks %}
+            <ul class="list-group list-group-flush">
+              {% for task in recent_tasks %}
+                <li class="list-group-item">
+                  {{ task.description[:30] }}{% if task.description|length > 30 %}...{% endif %}
+                  <br>
+                  <small class="text-muted">
+                    {{ task.created_at.strftime('%Y-%m-%d') }} — {{ task.assigned_to.username if task.assigned_to else 'Unassigned' }}
+                  </small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted">No recent tasks.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}
 
